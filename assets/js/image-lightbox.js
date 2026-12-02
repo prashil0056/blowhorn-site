@@ -16,6 +16,7 @@
   'use strict';
 
   var IMAGE_SUFFIX = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
+  var lastTrigger = null;
 
   function modal() {
     return document.getElementById('myModal');
@@ -60,7 +61,11 @@
     if (src && src.indexOf('#') !== -1) src = src.substring(0, src.indexOf('#'));
     pic.src = src;
     pic.alt = image.alt || '';
+    lastTrigger = image;
     box.style.display = 'block';
+
+    var closeButton = box.querySelector('.modal-close');
+    if (closeButton) closeButton.focus();
   }
 
   // Close the modal.
@@ -68,9 +73,15 @@
     var box = modal();
     var pic = modalPic();
     if (!box || !pic) return;
+    
     pic.src = '';
     box.style.display = 'none';
+
+    if (lastTrigger) {
+    lastTrigger.focus();
+    lastTrigger = null;
   }
+}
 
   // The render-image hook and the modal markup call these by name, so they
   // stay global.
@@ -97,12 +108,24 @@
     // modal shows the link target, the larger view.
     var images = document.querySelectorAll('img');
     images.forEach(function (img) {
+            if (opensModal(img) && !linkOf(img)) {
+        img.setAttribute('tabindex', '0');
+        img.setAttribute('role', 'button');
+      }
       img.addEventListener('click', function (event) {
         if (!opensModal(img)) return;
         event.preventDefault();
         openModal(img);
       });
-    });
+      img.addEventListener('keydown', function (event) {
+        if (!opensModal(img)) return;
+
+        if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        openModal(img);
+  }
+ });
+});
 
     // Close the modal when clicking anywhere inside it.
     box.addEventListener('click', function () {
@@ -112,7 +135,8 @@
 
   // Listen for the Escape key to close the modal.
   document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape') {
+    var box = modal();
+          if (event.key === 'Escape' && box && box.style.display === 'block') {
       closeModal();
     }
   });
